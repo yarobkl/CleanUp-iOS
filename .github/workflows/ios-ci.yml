@@ -1,0 +1,83 @@
+name: CleanUp native iOS — build, tests, screenshots
+
+on:
+  push:
+    branches: [main, 'feature/**', 'fix/**']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate source and pure Swift logic
+        run: bash scripts/verify-local.sh
+
+      - name: Xcode and simulator inventory
+        id: simulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun simctl list devices available
+          DEVICE_ID="$(python3 - <<'PY'
+          import json, subprocess
+          payload = json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', '-j', 'devices', 'available']))
+          devices = [(runtime, d) for runtime, group in payload['devices'].items() for d in group if d['name'].startswith('iPhone') and d.get('state') in ('Shutdown', 'Booted')]
+          preferred = ('iPhone 17 Pro', 'iPhone 17', 'iPhone 16 Pro')
+          devices.sort(key=lambda item: (next((i for i, name in enumerate(preferred) if item[1]['name'] == name), 99), item[0]), reverse=False)
+          print(devices[0][1]['udid'] if devices else '')
+          PY
+          )"
+          if [[ -z "$DEVICE_ID" ]]; then echo 'No available iOS Simulator'; exit 1; fi
+          echo "device_id=$DEVICE_ID" >> "$GITHUB_OUTPUT"
+          echo "Using iOS simulator $DEVICE_ID"
+
+      - name: Build iOS app without signing
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project CleanUp.xcodeproj -scheme CleanUp -configuration Debug \
+            -derivedDataPath "$PWD/.derivedData" \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log
+
+      - name: Run logic and XCUITest screen capture
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -project CleanUp.xcodeproj -scheme CleanUp \
+            -configuration Debug -derivedDataPath "$PWD/.derivedData" \
+            -destination 'platform=iOS Simulator,id=${{ steps.simulator.outputs.device_id }}' \
+            -parallel-testing-enabled NO -resultBundlePath "$PWD/CleanUpTests.xcresult" \
+            CODE_SIGNING_ALLOWED=NO test 2>&1 | tee test.log
+
+      - name: Capture simulator home screenshot
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p screenshots
+          DEVICE_ID='${{ steps.simulator.outputs.device_id }}'
+          xcrun simctl boot "$DEVICE_ID" || true
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl install "$DEVICE_ID" "$PWD/.derivedData/Build/Products/Debug-iphonesimulator/CleanUp.app"
+          xcrun simctl launch --terminate-running-process "$DEVICE_ID" fr.yaroconsulting.cleanup
+          sleep 3
+          xcrun simctl io "$DEVICE_ID" screenshot screenshots/accueil-simulateur.png
+
+      - name: Archive evidence and screenshot attachments
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cleanup-ios-build-and-ui-evidence
+          path: |
+            build.log
+            test.log
+            CleanUpTests.xcresult/
+            screenshots/*.png
+          if-no-files-found: ignore

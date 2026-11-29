@@ -1,0 +1,34 @@
+import XCTest
+
+/// Screenshots captured on a real iOS Simulator build, not synthetic mockups.
+final class CleanUpUITests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+    }
+
+    func testWelcomeSettingsAndPermission() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-cleanup.appearance", "light"]
+        app.launch()
+
+        XCTAssertTrue(app.staticTexts["Faites de la place, simplement."].waitForExistence(timeout: 15))
+        keepScreenshot(named: "01-accueil", app: app)
+
+        app.buttons["Réglages"].tap()
+        XCTAssertTrue(app.staticTexts["Réglages"].waitForExistence(timeout: 5))
+        keepScreenshot(named: "09-reglages", app: app)
+
+        app.buttons["Fermer"].tap()
+        XCTAssertTrue(app.buttons["cta_Commencer le tri"].waitForExistence(timeout: 5))
+        app.buttons["cta_Commencer le tri"].tap()
+        XCTAssertTrue(app.staticTexts["Accès à vos photos"].waitForExistence(timeout: 5))
+        keepScreenshot(named: "02-autorisation", app: app)
+    }
+
+    private func keepScreenshot(named title: String, app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = title
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
