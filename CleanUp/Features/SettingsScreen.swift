@@ -15,15 +15,14 @@ struct SettingsScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     HStack {
-                        Text("Réglages")
+                        Text("Réglages").accessibilityIdentifier("settings.title")
                             .font(.system(size: 34, weight: .bold))
                         Spacer()
-                        // An explicit close action is preserved for discoverability;
-                        // screenshot QA will assess its layout against the board.
                         Button("Fermer") { store.leaveSettings() }
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(C.accent)
                             .frame(minWidth: 44, minHeight: 44)
+                            .accessibilityIdentifier("settings.close")
                     }
                     .padding(.top, 25)
 
@@ -64,7 +63,7 @@ struct SettingsScreen: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("Traitement local uniquement")
                                         .font(.system(size: 13, weight: .medium))
-                                    Text("Vos photos ne quittent jamais votre iPhone.")
+                                    Text("L’analyse se fait sur votre iPhone.")
                                         .font(.system(size: 11))
                                         .foregroundStyle(C.muted)
                                 }
@@ -131,7 +130,7 @@ struct SettingsScreen: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Votre confidentialité")
                 .font(.system(size: 22, weight: .bold))
-            Text("CleanUp trie les captures visibles dans votre photothèque sans compte, sans publicité et sans envoyer vos photos sur ses serveurs. Si une photo est stockée sur iCloud, Apple Photos peut la télécharger pour l’afficher.")
+            Text("CleanUp trie les captures visibles dans votre photothèque sans compte, sans publicité et sans envoyer vos photos ni le texte reconnu à un serveur. Si une photo est stockée sur iCloud, Apple Photos peut la télécharger pour l’afficher.")
                 .font(.system(size: 14))
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) {

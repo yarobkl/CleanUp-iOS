@@ -37,7 +37,7 @@ struct PhotoLibraryService {
         let album = PHAssetCollection.fetchAssetCollections(with: .smartAlbum,
             subtype: .smartAlbumScreenshots, options: nil)
         let options = PHFetchOptions()
-        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
         var result: [ScreenshotItem] = []
         func appendScreenshot(_ asset: PHAsset) {
             guard asset.mediaType == .image else { return }

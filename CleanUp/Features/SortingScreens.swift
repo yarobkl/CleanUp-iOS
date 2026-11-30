@@ -60,7 +60,10 @@ struct SortScreen: View {
             .padding(.bottom, 16)
 
             if let screenshot = store.currentItem {
-                Spacer(minLength: 14)
+                let protection = store.protectionStatus(for: screenshot.id)
+                let canQueue = protection.canQueueDeletion()
+                protectionBanner(protection, screenshotID: screenshot.id)
+                Spacer(minLength: 8)
                 ZStack {
                     RoundedRectangle(cornerRadius: 25).fill(C.accent.opacity(0.06))
                         .frame(maxWidth: 295, maxHeight: 440).offset(x: 8, y: 11)
@@ -72,7 +75,7 @@ struct SortScreen: View {
                         .shadow(color: .black.opacity(0.17), radius: 18, y: 10)
                         .overlay(alignment: .leading) {
                             actionOverlay(symbol: "trash", title: "SUPPRIMER", tint: C.red)
-                                .opacity(dragOffset.width < -15 ? min(1, -dragOffset.width / 75) : 0)
+                                .opacity(canQueue && dragOffset.width < -15 ? min(1, -dragOffset.width / 75) : 0)
                                 .offset(x: -54)
                         }
                         .overlay(alignment: .trailing) {
@@ -83,22 +86,24 @@ struct SortScreen: View {
                         .offset(dragOffset)
                         .rotationEffect(.degrees(Double(dragOffset.width / 19)))
                         .gesture(DragGesture(minimumDistance: 15)
-                            .onChanged { dragOffset = $0.translation }
+                            .onChanged { dragOffset = ($0.translation.width >= 0 || canQueue) ? $0.translation : .zero }
                             .onEnded { end in
-                                if end.translation.width <= -95 { choose(.delete) }
-                                else if end.translation.width >= 95 { choose(.keep) }
+                                if end.translation.width <= -95 && canQueue { choose(.delete, id: screenshot.id) }
+                                else if end.translation.width >= 95 { choose(.keep, id: screenshot.id) }
                                 else { withAnimation(.spring(response: 0.35, dampingFraction: 0.74)) { dragOffset = .zero } }
                             })
                         .onTapGesture { if previewEnabled { store.showPreview = true } }
-                        .accessibilityHint("Balayez vers la gauche pour supprimer ou vers la droite pour conserver. Touchez pour voir en grand.")
-                        .accessibilityAction(named: "Supprimer") { choose(.delete) }
-                        .accessibilityAction(named: "Conserver") { choose(.keep) }
+                        .accessibilityHint(canQueue ? "Balayez à gauche pour sélectionner ou à droite pour conserver." : "Balayez à droite pour conserver.")
+                        .accessibilityAction(named: "Conserver") { choose(.keep, id: screenshot.id) }
                 }
                 .frame(maxWidth: .infinity)
+                .task(id: screenshot.id) { await store.classifyIfNeeded(screenshot) }
                 Spacer(minLength: 16)
                 HStack(spacing: 30) {
-                    circleAction("trash", tint: C.red) { choose(.delete) }
-                        .accessibilityLabel("Supprimer cette capture")
+                    circleAction("trash", tint: C.red) { choose(.delete, id: screenshot.id) }
+                        .disabled(!canQueue)
+                        .opacity(canQueue ? 1 : 0.4)
+                        .accessibilityLabel("Sélectionner cette capture pour suppression")
                     circleAction("arrow.uturn.backward", tint: C.ink, pale: true) {
                         if enableHaptics { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
                         store.undo(); dragOffset = .zero
@@ -106,7 +111,7 @@ struct SortScreen: View {
                     .disabled(store.engine.history.isEmpty)
                     .opacity(store.engine.history.isEmpty ? 0.4 : 1)
                     .accessibilityLabel("Annuler le dernier choix")
-                    circleAction("checkmark", tint: C.green) { choose(.keep) }
+                    circleAction("checkmark", tint: C.green) { choose(.keep, id: screenshot.id) }
                         .accessibilityLabel("Conserver cette capture")
                 }
                 .padding(.bottom, 28)
@@ -118,6 +123,28 @@ struct SortScreen: View {
         }
         .fullScreenCover(isPresented: $store.showPreview) {
             if let current = store.currentItem { PreviewScreen(screenshot: current) }
+        }
+    }
+
+    @ViewBuilder private func protectionBanner(_ status: CaptureProtection, screenshotID: String) -> some View {
+        switch status {
+        case .pending:
+            Label("Analyse sur l’iPhone…", systemImage: "lock.shield")
+                .font(.footnote).foregroundStyle(C.muted)
+        case .protected:
+            Label("Document détecté · conservé", systemImage: "lock.shield.fill")
+                .font(.footnote.weight(.semibold)).foregroundStyle(C.green)
+        case .review:
+            Button {
+                guard store.currentItem?.id == screenshotID else { return }
+                store.showPreview = true
+            } label: {
+                Label("À vérifier · ouvrir l’aperçu", systemImage: "eye")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(C.accent)
+                    .padding(.vertical, 8)
+            }.accessibilityIdentifier("sort.review")
+        case .ordinary:
+            EmptyView()
         }
     }
 
@@ -141,11 +168,11 @@ struct SortScreen: View {
         }.buttonStyle(.plain)
     }
 
-    private func choose(_ choice: CleanupChoice) {
+    private func choose(_ choice: CleanupChoice, id: String) {
         if enableHaptics { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) {
             dragOffset = .zero
-            store.select(choice)
+            store.select(choice, id: id)
         }
     }
 }
@@ -155,6 +182,9 @@ struct PreviewScreen: View {
     let screenshot: ScreenshotItem
     @StateObject private var shareLoader = ScreenshotImageLoader()
     @State private var showingShare = false
+    @State private var confirmManualSelection = false
+
+    private var protection: CaptureProtection { store.protectionStatus(for: screenshot.id) }
 
     var body: some View {
         ScreenFrame {
@@ -188,7 +218,18 @@ struct PreviewScreen: View {
                 Spacer()
             }.padding(.horizontal, 24).padding(.top, 15)
             HStack(spacing: 12) {
-                previewButton("Supprimer", color: C.red, choice: .delete)
+                if protection == .review {
+                    Button { confirmManualSelection = true } label: {
+                        Text("Sélectionner").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                            .frame(maxWidth: .infinity).frame(height: 52)
+                            .background(C.red, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(shareLoader.image == nil)
+                    .opacity(shareLoader.image == nil ? 0.4 : 1)
+                } else if protection == .ordinary {
+                    previewButton("Sélectionner", color: C.red, choice: .delete)
+                }
                 previewButton("Conserver", color: .green, choice: .keep)
             }
             .padding(.horizontal, 20)
@@ -196,6 +237,16 @@ struct PreviewScreen: View {
             .padding(.bottom, 16)
         }
         .task(id: screenshot.id) { shareLoader.load(asset: screenshot.asset) }
+        .alert("Cette capture reste à vérifier", isPresented: $confirmManualSelection) {
+            Button("Garder", role: .cancel) {}
+            Button("Ajouter à la sélection", role: .destructive) {
+                guard shareLoader.image != nil, protection == .review else { return }
+                store.showPreview = false
+                store.select(.delete, id: screenshot.id, manuallyReviewed: true)
+            }
+        } message: {
+            Text("CleanUp n’a pas pu déterminer si c’est un document. Ajoutez-la uniquement si vous avez vérifié qu’elle peut être supprimée.")
+        }
         .sheet(isPresented: $showingShare) {
             if let image = shareLoader.image { ActivityShareSheet(items: [image]) }
         }
@@ -204,7 +255,7 @@ struct PreviewScreen: View {
     private func previewButton(_ title: String, color: Color, choice: CleanupChoice) -> some View {
         Button {
             store.showPreview = false
-            store.select(choice)
+            store.select(choice, id: screenshot.id)
         } label: {
             Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                 .frame(maxWidth: .infinity).frame(height: 52)

@@ -18,7 +18,11 @@ import SwiftUI
     @Published var previousPage: Page = .home
     @Published var accessStatus: PHAuthorizationStatus = .notDetermined
 
+    @Published private var protectionByID: [String: CaptureProtection] = [:]
+    private var reviewedIDs: Set<String> = []
+    private var scanID = UUID()
     private let service = PhotoLibraryService()
+    private let protection = ScreenshotProtection()
 
     init() {
         accessStatus = service.currentPermission()
@@ -31,7 +35,10 @@ import SwiftUI
     }
     var deletionItems: [ScreenshotItem] {
         let ids = Set(engine.deletionIDs)
-        return photos.filter { ids.contains($0.id) }
+        return photos.filter {
+            ids.contains($0.id) &&
+                protectionStatus(for: $0.id).canQueueDeletion(manuallyReviewed: reviewedIDs.contains($0.id))
+        }
     }
     var keptItems: [ScreenshotItem] {
         let ids = Set(engine.retainedIDs)
@@ -65,6 +72,9 @@ import SwiftUI
         progress = 0
         isScanning = true
         photos = []
+        scanID = UUID()
+        protectionByID = [:]
+        reviewedIDs = []
         defer { isScanning = false }
         do {
             // Fetching PhotoKit records can take time on a large library. Do not
@@ -93,18 +103,34 @@ import SwiftUI
         }
     }
 
-    func select(_ choice: CleanupChoice) {
-        guard let item = currentItem else { return }
-        engine.decide(choice, identifier: item.id)
+    func protectionStatus(for id: String) -> CaptureProtection {
+        protectionByID[id] ?? .pending
+    }
+
+    func classifyIfNeeded(_ item: ScreenshotItem) async {
+        guard protectionStatus(for: item.id) == .pending, currentItem?.id == item.id else { return }
+        let session = scanID
+        let result = await protection.classify(asset: item.asset)
+        guard !Task.isCancelled, session == scanID, currentItem?.id == item.id else { return }
+        protectionByID[item.id] = result
+    }
+
+    func select(_ choice: CleanupChoice, id: String, manuallyReviewed: Bool = false) {
+        guard page == .sort, currentItem?.id == id else { return }
+        if choice == .delete {
+            guard protectionStatus(for: id).canQueueDeletion(manuallyReviewed: manuallyReviewed) else { return }
+            if manuallyReviewed { reviewedIDs.insert(id) }
+        }
+        engine.decide(choice, identifier: id)
         if engine.isComplete { page = .summary }
     }
     func undo() {
         if page == .summary { page = .sort }
-        _ = engine.undo()
+        if let action = engine.undo() { reviewedIDs.remove(action.identifier) }
     }
 
     func executeDeletion() {
-        guard !isDeleting else { return }
+        guard page == .summary, showDeleteConfirmation, !isDeleting else { return }
         showDeleteConfirmation = false
         let toDelete = deletionItems
         if toDelete.isEmpty { hasCompletedDeletion = false; page = .done; return }

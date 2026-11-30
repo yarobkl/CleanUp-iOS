@@ -88,7 +88,7 @@ struct ScreenFrame<Content: View>: View {
             C.background.ignoresSafeArea()
             VStack(spacing: 0) { content() }
                 .frame(maxWidth: 480)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 }

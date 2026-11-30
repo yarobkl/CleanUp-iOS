@@ -14,11 +14,16 @@ final class CleanUpUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Faites de la place, simplement."].waitForExistence(timeout: 15))
         keepScreenshot(named: "01-accueil", app: app)
 
-        app.buttons["Réglages"].tap()
-        XCTAssertTrue(app.staticTexts["Réglages"].waitForExistence(timeout: 5))
+        let settings = app.buttons["home.settings"]
+        XCTAssertTrue(settings.waitForExistence(timeout: 5))
+        XCTAssertTrue(settings.isHittable, "Réglages doit rester dans la zone visible")
+        settings.tap()
+        XCTAssertTrue(app.staticTexts["settings.title"].waitForExistence(timeout: 5))
         keepScreenshot(named: "09-reglages", app: app)
 
-        app.buttons["Fermer"].tap()
+        let close = app.buttons["settings.close"]
+        XCTAssertTrue(close.isHittable)
+        close.tap()
         XCTAssertTrue(app.buttons["cta_Commencer le tri"].waitForExistence(timeout: 5))
         app.buttons["cta_Commencer le tri"].tap()
         XCTAssertTrue(app.staticTexts["Accès à vos photos"].waitForExistence(timeout: 5))

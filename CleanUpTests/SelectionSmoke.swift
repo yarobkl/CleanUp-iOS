@@ -39,6 +39,15 @@ import Foundation
         engine.reset(ids: [])
         check(engine.isComplete && engine.total == 0, "Empty session")
         check(engine.undo() == nil, "Undo empty session")
+        check(CaptureProtection.hasDocumentClue(in: "REÇU : 34,90 €"), "Accented receipt")
+        check(CaptureProtection.hasDocumentClue(in: "BULLETIN\nde PAIE"), "Multiline payslip")
+        check(CaptureProtection.hasDocumentClue(in: "Carte d’embarquement"), "Apostrophe")
+        check(!CaptureProtection.hasDocumentClue(in: "Une facturette décorative"), "Whole words only")
+        check(!CaptureProtection.pending.canQueueDeletion(manuallyReviewed: true), "Cannot bypass pending")
+        check(!CaptureProtection.protected.canQueueDeletion(manuallyReviewed: true), "Cannot bypass protection")
+        check(!CaptureProtection.review.canQueueDeletion(), "Review excluded from quick deletion")
+        check(CaptureProtection.review.canQueueDeletion(manuallyReviewed: true), "Explicit manual review")
+        check(CaptureProtection.ordinary.canQueueDeletion(), "Ordinary asset can be queued")
         print("SelectionSmoke: PASS — \(checks) assertions")
     }
 }

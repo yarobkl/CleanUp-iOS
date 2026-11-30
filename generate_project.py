@@ -73,6 +73,7 @@ add('empty_frameworks_tests','isa = PBXFrameworksBuildPhase; buildActionMask = 2
 
 app_settings='''ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
         CODE_SIGN_STYLE = Automatic;
+        DEVELOPMENT_TEAM = UK4UQCQ57G;
         GENERATE_INFOPLIST_FILE = YES;
         INFOPLIST_KEY_CFBundleDisplayName = CleanUp;
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CleanUp a besoin d’accéder à vos captures d’écran pour vous permettre de les trier et de supprimer celles que vous choisissez.";

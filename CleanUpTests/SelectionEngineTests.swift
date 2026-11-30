@@ -41,6 +41,17 @@ final class SelectionEngineTests: XCTestCase {
         XCTAssertEqual(model.completed, 0)
     }
 
+    func testDocumentProtectionRequiresExplicitReviewAndNeverUnlocksProtectedItems() {
+        XCTAssertTrue(CaptureProtection.hasDocumentClue(in: "Référence de facture : SYN-204"))
+        XCTAssertTrue(CaptureProtection.hasDocumentClue(in: "Boarding pass"))
+        XCTAssertFalse(CaptureProtection.hasDocumentClue(in: "Partie multijoueur : réglages"))
+        XCTAssertFalse(CaptureProtection.pending.canQueueDeletion())
+        XCTAssertFalse(CaptureProtection.protected.canQueueDeletion(manuallyReviewed: true))
+        XCTAssertFalse(CaptureProtection.review.canQueueDeletion())
+        XCTAssertTrue(CaptureProtection.review.canQueueDeletion(manuallyReviewed: true))
+        XCTAssertTrue(CaptureProtection.ordinary.canQueueDeletion())
+    }
+
     func testNoPhotosIsComplete() {
         let model = SelectionEngine(ids: [])
         XCTAssertTrue(model.isComplete)

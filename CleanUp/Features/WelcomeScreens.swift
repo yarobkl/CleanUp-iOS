@@ -5,6 +5,7 @@ struct HomeScreen: View {
     @EnvironmentObject private var store: CleanupStore
     var body: some View {
         ScreenFrame {
+            ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 7) {
@@ -16,7 +17,7 @@ struct HomeScreen: View {
                     Button(action: store.showSettings) {
                         Image(systemName: "gearshape").font(.system(size: 21, weight: .medium))
                             .foregroundStyle(C.ink).frame(width: 44, height: 44)
-                    }.accessibilityLabel("Réglages")
+                    }.accessibilityLabel("Réglages").accessibilityIdentifier("home.settings")
                 }
                 .padding(.top, 32)
                 .padding(.bottom, 24)
@@ -62,12 +63,13 @@ struct HomeScreen: View {
                         .font(.system(size: 13)).foregroundStyle(C.muted)
                         .padding(.top, 16)
                 }
-                Spacer(minLength: 24)
-                LocalPrivacyNote().padding(.bottom, 20)
-                PrimaryButton(title: "Commencer le tri", symbol: "arrow.right", action: store.begin)
-                    .padding(.bottom, 14)
+                LocalPrivacyNote().padding(.vertical, 22)
             }
             .padding(.horizontal, 24)
+            }
+            PrimaryButton(title: "Commencer le tri", symbol: "arrow.right", action: store.begin)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 14)
         }
     }
 }
