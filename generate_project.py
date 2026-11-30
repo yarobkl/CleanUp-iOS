@@ -85,6 +85,7 @@ app_settings='''ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
         SWIFT_VERSION = 5.0;
         TARGETED_DEVICE_FAMILY = 1;
         SUPPORTS_MACCATALYST = NO;
+        INFOPLIST_KEY_UILaunchScreen_Generation = YES;
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;'''
 test_settings='''CODE_SIGN_STYLE = Automatic;
         GENERATE_INFOPLIST_FILE = YES;

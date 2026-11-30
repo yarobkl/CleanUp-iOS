@@ -12,6 +12,9 @@ final class CleanUpUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.staticTexts["Faites de la place, simplement."].waitForExistence(timeout: 15))
+        let screen = app.screenshot().image.size
+        XCTAssertGreaterThan(screen.height / max(1, screen.width), 1.95,
+                             "CleanUp ne doit pas revenir à une fenêtre 320 × 480 sur un iPhone moderne")
         keepScreenshot(named: "01-accueil", app: app)
 
         let settings = app.buttons["home.settings"]

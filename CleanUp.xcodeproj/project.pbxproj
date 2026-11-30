@@ -59,6 +59,7 @@
         SWIFT_VERSION = 5.0;
         TARGETED_DEVICE_FAMILY = 1;
         SUPPORTS_MACCATALYST = NO;
+        INFOPLIST_KEY_UILaunchScreen_Generation = YES;
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; 
         DEBUG_INFORMATION_FORMAT = dwarf;
         ENABLE_TESTABILITY = YES; }; name = Debug; };
@@ -76,6 +77,7 @@
         SWIFT_VERSION = 5.0;
         TARGETED_DEVICE_FAMILY = 1;
         SUPPORTS_MACCATALYST = NO;
+        INFOPLIST_KEY_UILaunchScreen_Generation = YES;
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; 
         SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
 		D4BA8D936F9922A4712718DE /* D4BA8D936F9922A4712718DE */ = { isa = XCConfigurationList; buildConfigurations = (318684212CF2ED6FB8DB3208, 36AEB76C3A1BA51BCFE622BD); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
