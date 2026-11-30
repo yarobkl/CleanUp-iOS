@@ -9,18 +9,19 @@ struct SummaryScreen: View {
             HeaderBar(title: "Récapitulatif", back: store.undo)
             VStack(spacing: 15) {
                 summaryCard(symbol: "trash", count: store.deletionItems.count,
-                            subtitle: "captures à supprimer", size: store.deletionEstimate,
+                            subtitle: "éléments à supprimer", size: store.deletionBytes,
                             tint: C.delete, fill: C.delete.opacity(0.07))
                 summaryCard(symbol: "checkmark.circle.fill", count: store.keptItems.count,
-                            subtitle: "captures conservées", size: store.keptEstimate,
+                            subtitle: "éléments conservés", size: store.keptBytes,
                             tint: C.green, fill: C.green.opacity(0.07))
             }.padding(.top, 18)
             VStack(alignment: .leading, spacing: 17) {
                 Text("Détail").font(.system(size: 15, weight: .semibold))
-                LabelValueRow(icon: "square.stack.3d.up", title: "Captures examinées", value: "\(store.engine.total)")
-                LabelValueRow(icon: "trash", title: "Captures à supprimer", value: "\(store.deletionItems.count)", color: C.red)
-                LabelValueRow(icon: "checkmark.shield", title: "Captures conservées", value: "\(store.keptItems.count)", color: C.green)
-                Text("Les tailles indiquées sont des estimations.")
+                LabelValueRow(icon: "square.stack.3d.up", title: "Éléments examinés", value: "\(store.engine.total)")
+                LabelValueRow(icon: "trash", title: "À supprimer", value: "\(store.deletionItems.count)", color: C.red)
+                LabelValueRow(icon: "checkmark.shield", title: "Éléments conservés", value: "\(store.keptItems.count)", color: C.green)
+                Text(store.estimatesOnly ? "Les tailles des images sont des estimations." :
+                     "Les tailles affichées sont celles des fichiers vidéo locaux mesurés.")
                     .font(.system(size: 11)).foregroundStyle(C.muted)
             }
             .padding(.top, 25)
@@ -62,7 +63,7 @@ struct SummaryScreen: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(count)").font(.system(size: 27, weight: .bold)).foregroundStyle(tint)
                 Text(subtitle).font(.system(size: 14))
-                Text("(≈ \(formattedFileSize(size)))")
+                Text("\(store.estimatesOnly ? "≈ " : "")\(formattedFileSize(size))")
                     .font(.system(size: 12)).foregroundStyle(C.muted)
             }
             Spacer()
@@ -82,7 +83,7 @@ struct DeleteConfirmationSheet: View {
                 .padding(.top, 21)
             Text("Prêt à faire de la place ?")
                 .font(.system(size: 22, weight: .bold))
-            Text("Vous avez sélectionné \(store.deletionItems.count) captures représentant environ \(formattedFileSize(store.deletionEstimate)).")
+            Text("Vous avez sélectionné \(store.deletionItems.count) éléments (\(store.estimatesOnly ? "environ " : "")\(formattedFileSize(store.deletionBytes))).")
                 .font(.system(size: 13)).foregroundStyle(C.muted)
                 .multilineTextAlignment(.center)
             SoftPanel(padding: 12) {
@@ -91,7 +92,7 @@ struct DeleteConfirmationSheet: View {
                     LabelValueRow(icon: "checkmark.circle", title: "À conserver", value: "\(store.keptItems.count)", color: C.green)
                 }
             }
-            PrimaryButton(title: "Supprimer \(store.deletionItems.count) captures", destructive: true,
+            PrimaryButton(title: "Confirmer dans Photos", destructive: true,
                           action: store.executeDeletion)
             Button("Modifier mon dernier choix") {
                 store.showDeleteConfirmation = false
@@ -122,14 +123,14 @@ struct FinishedScreen: View {
                     .foregroundStyle(.white)
             }
             Text("Tri terminé !").font(.system(size: 28, weight: .bold)).padding(.top, 22)
-            Text(store.hasCompletedDeletion ? "Votre photothèque respire déjà mieux." : "Aucune capture n’a été supprimée.")
+            Text(store.hasCompletedDeletion ? "Votre photothèque respire déjà mieux." : "Aucun élément n’a été supprimé.")
                 .font(.system(size: 14)).foregroundStyle(C.muted)
                 .padding(.top, 7)
             SoftPanel {
                 VStack(spacing: 19) {
-                    LabelValueRow(icon: "square.stack.3d.up", title: "Captures examinées", value: "\(store.engine.total)")
-                    LabelValueRow(icon: "checkmark.circle", title: "Captures conservées", value: "\(store.keptItems.count)", color: C.green)
-                    LabelValueRow(icon: "trash", title: store.hasCompletedDeletion ? "Captures déplacées vers Supprimées récemment" : "Captures supprimées", value: "\(store.hasCompletedDeletion ? store.deletionItems.count : 0)", color: C.red)
+                    LabelValueRow(icon: "square.stack.3d.up", title: "Éléments examinés", value: "\(store.engine.total)")
+                    LabelValueRow(icon: "checkmark.circle", title: "Éléments conservés", value: "\(store.keptItems.count)", color: C.green)
+                    LabelValueRow(icon: "trash", title: store.hasCompletedDeletion ? "Déplacés dans Supprimées récemment" : "Éléments déplacés", value: "\(store.hasCompletedDeletion ? store.deletionItems.count : 0)", color: C.red)
                 }
             }
             .padding(.top, 28)
@@ -137,9 +138,9 @@ struct FinishedScreen: View {
                 HStack(spacing: 16) {
                     Image(systemName: "externaldrive").foregroundStyle(C.accent).font(.system(size: 26))
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Jusqu’à \(formattedFileSize(store.hasCompletedDeletion ? store.deletionEstimate : 0))")
+                        Text("Volume des éléments déplacés : \(formattedFileSize(store.hasCompletedDeletion ? store.deletionBytes : 0))")
                             .font(.system(size: 20, weight: .semibold))
-                        Text("à récupérer après suppression définitive (dans 30 jours maximum)")
+                        Text("Ce volume n’est pas une garantie d’espace libéré. Photos gère la suppression définitive.")
                             .font(.system(size: 12)).foregroundStyle(C.muted)
                     }
                     Spacer()
@@ -147,7 +148,7 @@ struct FinishedScreen: View {
             }.padding(.top, 18)
             Spacer(minLength: 18)
             PrimaryButton(title: "Terminer") { store.page = .results }
-            Button("Trier d’autres captures") { store.begin() }
+            Button("Retour à l’accueil") { store.finish() }
                 .font(.system(size: 13, weight: .medium)).foregroundStyle(C.accent)
                 .frame(height: 42)
         }
@@ -176,18 +177,18 @@ struct ResultsScreen: View {
             Spacer(minLength: 10)
             SoftPanel {
                 VStack(spacing: 20) {
-                    LabelValueRow(icon: "lock.shield", title: "Captures examinées", value: "\(store.engine.total)")
-                    LabelValueRow(icon: "arrow.clockwise", title: "Captures conservées", value: "\(store.keptItems.count)")
-                    LabelValueRow(icon: "trash", title: "Captures supprimées", value: "\(store.hasCompletedDeletion ? store.deletionItems.count : 0)")
+                    LabelValueRow(icon: "lock.shield", title: "Éléments examinés", value: "\(store.engine.total)")
+                    LabelValueRow(icon: "arrow.clockwise", title: "Éléments conservés", value: "\(store.keptItems.count)")
+                    LabelValueRow(icon: "trash", title: "Éléments déplacés", value: "\(store.hasCompletedDeletion ? store.deletionItems.count : 0)")
                 }
             }
             SoftPanel {
                 HStack(alignment: .top, spacing: 14) {
                     Image(systemName: "gearshape.2").font(.system(size: 24)).foregroundStyle(C.accent)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Jusqu’à \(formattedFileSize(store.hasCompletedDeletion ? store.deletionEstimate : 0))")
+                        Text("Volume des éléments déplacés : \(formattedFileSize(store.hasCompletedDeletion ? store.deletionBytes : 0))")
                             .font(.system(size: 20, weight: .semibold))
-                        Text("à récupérer après suppression définitive dans Photos (sous 30 jours)")
+                        Text("Ce volume n’est pas une garantie d’espace libéré sur l’iPhone.")
                             .font(.system(size: 12)).foregroundStyle(C.muted)
                     }
                     Spacer()

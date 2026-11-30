@@ -3,115 +3,121 @@ import Photos
 import SwiftUI
 
 @MainActor final class CleanupStore: ObservableObject {
-    enum Page: Equatable { case home, permission, analysis, sort, summary, done, results, settings }
+    enum Page: Equatable { case home, permission, empty, sort, summary, done, results, settings }
 
     @Published var page: Page = .home
-    @Published var photos: [ScreenshotItem] = []
-    @Published var engine = SelectionEngine(ids: [])
-    @Published var progress: Double = 0
-    @Published var isScanning = false
-    @Published var isDeleting = false
+    @Published private(set) var category: MediaCategory = .screenshots
+    @Published private(set) var pendingCategory: MediaCategory?
+    @Published private(set) var counts: [MediaCategory: Int] = [:]
+    @Published private(set) var engine = SelectionEngine(ids: [])
+    @Published private(set) var isDeleting = false
     @Published var hasCompletedDeletion = false
     @Published var lastError: String?
     @Published var showDeleteConfirmation = false
     @Published var showPreview = false
-    @Published var previousPage: Page = .home
-    @Published var accessStatus: PHAuthorizationStatus = .notDetermined
+    @Published private(set) var accessStatus: PHAuthorizationStatus = .notDetermined
 
     @Published private var protectionByID: [String: CaptureProtection] = [:]
+    private var activeItems: [String: MediaItem] = [:]
+    private var previousPage: Page = .home
     private var reviewedIDs: Set<String> = []
-    private var scanID = UUID()
+    private var sessionID = UUID()
+    private var indexID = UUID()
+    private var routeID = UUID()
+    private var catalogs: [MediaCategory: [MediaItem]] = [:]
+    private var scans: [MediaCategory: Task<[MediaItem], Error>] = [:]
     private let service = PhotoLibraryService()
     private let protection = ScreenshotProtection()
 
-    init() {
-        accessStatus = service.currentPermission()
-    }
+    init() { accessStatus = service.currentPermission() }
 
     var hasAccess: Bool { accessStatus == .authorized || accessStatus == .limited }
-    var currentItem: ScreenshotItem? {
-        guard let id = engine.currentID else { return nil }
-        return photos.first { $0.id == id }
-    }
-    var deletionItems: [ScreenshotItem] {
-        let ids = Set(engine.deletionIDs)
-        return photos.filter {
-            ids.contains($0.id) &&
-                protectionStatus(for: $0.id).canQueueDeletion(manuallyReviewed: reviewedIDs.contains($0.id))
+    var currentItem: MediaItem? { engine.currentID.flatMap { activeItems[$0] } }
+    var deletionItems: [MediaItem] {
+        engine.deletionIDs.compactMap { id in
+            guard protectionStatus(for: id).canQueueDeletion(manuallyReviewed: reviewedIDs.contains(id)) else { return nil }
+            return activeItems[id]
         }
     }
-    var keptItems: [ScreenshotItem] {
-        let ids = Set(engine.retainedIDs)
-        return photos.filter { ids.contains($0.id) }
-    }
-    var totalEstimate: Int64 { photos.reduce(0) { $0 + $1.estimatedBytes } }
-    var deletionEstimate: Int64 { deletionItems.reduce(0) { $0 + $1.estimatedBytes } }
-    var keptEstimate: Int64 { keptItems.reduce(0) { $0 + $1.estimatedBytes } }
+    var keptItems: [MediaItem] { engine.retainedIDs.compactMap { activeItems[$0] } }
+    var deletionBytes: Int64 { deletionItems.reduce(0) { $0 + $1.bytes } }
+    var keptBytes: Int64 { keptItems.reduce(0) { $0 + $1.bytes } }
+    var estimatesOnly: Bool { category != .largeVideos }
 
-    func begin() {
+    func begin(_ requested: MediaCategory, animated: Bool) {
+        guard page == .home else { return }
+        syncPermission()
+        routeID = UUID()
+        let route = routeID
+        category = requested
         lastError = nil
-        if hasAccess { Task { await scan() } }
-        else { page = .permission }
-    }
-
-    func requestAccess() {
-        Task {
-            accessStatus = await service.requestPermission()
-            if hasAccess { await scan() }
-            else { lastError = "L’accès à vos captures est nécessaire pour effectuer le tri." }
-        }
-    }
-
-    func scan() async {
-        guard !isScanning, hasAccess else {
-            if !hasAccess { page = .permission }
+        guard hasAccess else { pendingCategory = nil; page = .permission; return }
+        if let result = catalogs[requested] {
+            present(result, animated: animated)
             return
         }
-        lastError = nil
-        page = .analysis
-        progress = 0
-        isScanning = true
-        photos = []
-        scanID = UUID()
+        pendingCategory = requested
+        Task {
+            do {
+                let result = try await indexed(requested)
+                guard route == routeID, page == .home else { return }
+                present(result, animated: animated)
+            } catch {
+                guard route == routeID, page == .home else { return }
+                pendingCategory = nil
+                syncPermission()
+                if !hasAccess { page = .permission }
+                else if !(error is CancellationError) { lastError = error.localizedDescription }
+            }
+        }
+    }
+
+    private func present(_ result: [MediaItem], animated: Bool) {
+        guard hasAccess else { pendingCategory = nil; page = .permission; return }
+        sessionID = UUID()
+        activeItems = Dictionary(uniqueKeysWithValues: result.map { ($0.id, $0) })
         protectionByID = [:]
         reviewedIDs = []
-        defer { isScanning = false }
-        do {
-            // Fetching PhotoKit records can take time on a large library. Do not
-            // block the SwiftUI main actor while Photos enumerates its assets.
-            let found = try await Task.detached(priority: .userInitiated) {
-                try PhotoLibraryService().screenshots()
-            }.value
-            var indexed: [ScreenshotItem] = []
-            indexed.reserveCapacity(found.count)
-            let step = max(1, found.count / 32)
-            for (index, item) in found.enumerated() {
-                indexed.append(item)
-                if (index + 1) % step == 0 || index == found.count - 1 {
-                    photos = indexed
-                    progress = Double(index + 1) / Double(max(1, found.count))
-                    await Task.yield()
-                }
+        engine.reset(ids: result.map(\.id))
+        pendingCategory = nil
+        hasCompletedDeletion = false
+        withAnimation(animated ? .spring(response: 0.43, dampingFraction: 0.88) : nil) {
+            page = result.isEmpty ? .empty : .sort
+        }
+    }
+
+    func requestAccess(animated: Bool) {
+        let route = routeID
+        Task {
+            _ = await service.requestPermission()
+            syncPermission()
+            guard route == routeID, page == .permission else { return }
+            if hasAccess {
+                page = .home
+                begin(category, animated: animated)
+            } else {
+                lastError = "L’accès à votre photothèque est nécessaire pour effectuer le tri."
             }
-            photos = indexed
-            engine.reset(ids: indexed.map(\.id))
-            progress = 1
-            page = indexed.isEmpty ? .home : .sort
-        } catch {
-            lastError = error.localizedDescription
-            page = .permission
         }
     }
 
     func protectionStatus(for id: String) -> CaptureProtection {
-        protectionByID[id] ?? .pending
+        guard let item = activeItems[id] else { return .pending }
+        if item.asset.isFavorite { return .protected }
+        switch item.category {
+        case .screenshots: return protectionByID[id] ?? .pending
+        // Suggestions require side-by-side review. Never run screenshot OCR on video.
+        case .similar: return .review
+        case .largeVideos: return .ordinary
+        }
     }
 
-    func classifyIfNeeded(_ item: ScreenshotItem) async {
-        guard protectionStatus(for: item.id) == .pending, currentItem?.id == item.id else { return }
-        let session = scanID
+    func classifyIfNeeded(_ item: MediaItem) async {
+        guard item.category == .screenshots,
+              protectionStatus(for: item.id) == .pending, currentItem?.id == item.id else { return }
+        let session = sessionID
         let result = await protection.classify(asset: item.asset)
-        guard !Task.isCancelled, session == scanID, currentItem?.id == item.id else { return }
+        guard !Task.isCancelled, session == sessionID, currentItem?.id == item.id else { return }
         protectionByID[item.id] = result
     }
 
@@ -124,7 +130,9 @@ import SwiftUI
         engine.decide(choice, identifier: id)
         if engine.isComplete { page = .summary }
     }
+
     func undo() {
+        guard page == .sort || page == .summary, !isDeleting else { return }
         if page == .summary { page = .sort }
         if let action = engine.undo() { reviewedIDs.remove(action.identifier) }
     }
@@ -141,6 +149,7 @@ import SwiftUI
             do {
                 try await service.delete(toDelete)
                 hasCompletedDeletion = true
+                invalidateCatalogs()
                 page = .done
             } catch {
                 hasCompletedDeletion = false
@@ -150,21 +159,78 @@ import SwiftUI
         }
     }
 
-    func finish() { page = .home; Task { await refreshStats() } }
-    func refreshStats() async {
-        accessStatus = service.currentPermission()
-        guard hasAccess else { photos = []; return }
-        guard page == .home, !isScanning else { return }
-        do {
-            let current = try await Task.detached(priority: .utility) {
-                try PhotoLibraryService().screenshots()
-            }.value
-            // Ignore an old background refresh after the user started sorting.
-            if page == .home && !isScanning { photos = current }
-        } catch {
-            if page == .home { lastError = error.localizedDescription }
+    func finish(animated: Bool = false) {
+        routeID = UUID()
+        pendingCategory = nil
+        showPreview = false
+        withAnimation(animated ? .spring(response: 0.43, dampingFraction: 0.88) : nil) { page = .home }
+        Task { await refreshStats() }
+    }
+
+    private func syncPermission() {
+        let now = service.currentPermission()
+        if now != accessStatus {
+            accessStatus = now
+            invalidateCatalogs()
         }
     }
-    func showSettings() { previousPage = page; page = .settings }
-    func leaveSettings() { page = previousPage }
+
+    func refreshStats(refreshExisting: Bool = false) async {
+        syncPermission()
+        guard hasAccess, page == .home else { return }
+        if refreshExisting && scans.isEmpty && pendingCategory == nil { invalidateCatalogs() }
+        await withTaskGroup(of: Void.self) { group in
+            for kind in MediaCategory.allCases {
+                group.addTask { [weak self] in
+                    _ = try? await self?.indexed(kind)
+                }
+            }
+        }
+    }
+
+    private func indexed(_ kind: MediaCategory) async throws -> [MediaItem] {
+        if let result = catalogs[kind] { return result }
+        let generation = indexID
+        let task: Task<[MediaItem], Error>
+        if let existing = scans[kind] {
+            task = existing
+        } else {
+            task = Task.detached(priority: kind == .screenshots ? .userInitiated : .utility) {
+                try await PhotoLibraryService().catalog(kind)
+            }
+            scans[kind] = task
+        }
+        do {
+            let result = try await task.value
+            guard generation == indexID else { throw CancellationError() }
+            scans.removeValue(forKey: kind)
+            if catalogs[kind] == nil {
+                catalogs[kind] = result
+                counts[kind] = result.count
+            }
+            return result
+        } catch {
+            if generation == indexID { scans.removeValue(forKey: kind) }
+            throw error
+        }
+    }
+
+    private func invalidateCatalogs() {
+        indexID = UUID()
+        scans.values.forEach { $0.cancel() }
+        scans = [:]
+        catalogs = [:]
+        counts = [:]
+    }
+
+    func showSettings() {
+        previousPage = page
+        if page == .home { pendingCategory = nil; routeID = UUID() }
+        page = .settings
+    }
+
+    func leaveSettings() {
+        page = previousPage
+        if page == .home { Task { await refreshStats() } }
+    }
 }

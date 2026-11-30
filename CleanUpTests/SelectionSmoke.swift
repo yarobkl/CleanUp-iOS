@@ -48,6 +48,22 @@ import Foundation
         check(!CaptureProtection.review.canQueueDeletion(), "Review excluded from quick deletion")
         check(CaptureProtection.review.canQueueDeletion(manuallyReviewed: true), "Explicit manual review")
         check(CaptureProtection.ordinary.canQueueDeletion(), "Ordinary asset can be queued")
+        check(MediaCategory.allCases.count == 3, "Only the three Photos categories")
+        check(!MediaRules.isLargeVideo(byteCount: 99_999_999), "Under 100 MB is not large")
+        check(MediaRules.isLargeVideo(byteCount: 100_000_000), "At threshold is large")
+        check(!MediaRules.isLargeVideo(byteCount: -1), "Unknown is not a measured size")
+        check(MediaRules.Fingerprint([UInt8](repeating: 128, count: 216)) == nil, "Flat images are not paired")
+        let fixture: [UInt8] = (0..<216).map { (index: Int) -> UInt8 in
+            let sample = index * 13 + index / 6
+            return UInt8(truncatingIfNeeded: sample)
+        }
+        let similar = fixture.map { UInt8(clamping: Int($0) + 2) }
+        let different = fixture.map { 255 - $0 }
+        let original = MediaRules.Fingerprint(fixture)!
+        check(original.closelyMatches(MediaRules.Fingerprint(similar)!, secondsApart: 13, dimensionsRatio: 1.01), "Close match")
+        check(!original.closelyMatches(MediaRules.Fingerprint(different)!, secondsApart: 3, dimensionsRatio: 1), "Distinct images not paired")
+        check(!original.closelyMatches(original, secondsApart: 21, dimensionsRatio: 1), "Distant images not paired")
+        check(!original.closelyMatches(original, secondsApart: 1, dimensionsRatio: 1.4), "Inconsistent aspect not paired")
         print("SelectionSmoke: PASS — \(checks) assertions")
     }
 }

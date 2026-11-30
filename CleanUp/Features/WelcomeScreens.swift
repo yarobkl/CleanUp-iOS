@@ -1,162 +1,162 @@
 import SwiftUI
 import Photos
+import UIKit
 
 struct HomeScreen: View {
     @EnvironmentObject private var store: CleanupStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let motion: Namespace.ID
+
     var body: some View {
         ScreenFrame {
             ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("CleanUp").font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1.2)
-                        Text("Faites de la place, simplement.")
-                            .font(.system(size: 13)).foregroundStyle(C.muted)
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("CleanUp Photos")
+                                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                                .foregroundStyle(C.accent).textCase(.uppercase).tracking(1.7)
+                            Text("Faites de la place, simplement.")
+                                .font(.system(.largeTitle, design: .rounded).weight(.bold))
+                                .foregroundStyle(C.ink).fixedSize(horizontal: false, vertical: true)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        Spacer(minLength: 12)
+                        Button(action: store.showSettings) {
+                            RoundSymbol(symbol: "gearshape", foreground: C.ink, background: C.surface, size: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Réglages").accessibilityIdentifier("home.settings")
                     }
-                    Spacer()
-                    Button(action: store.showSettings) {
-                        Image(systemName: "gearshape").font(.system(size: 21, weight: .medium))
-                            .foregroundStyle(C.ink).frame(width: 44, height: 44)
-                    }.accessibilityLabel("Réglages").accessibilityIdentifier("home.settings")
-                }
-                .padding(.top, 32)
-                .padding(.bottom, 24)
+                    Text("Retrouvez ce qui compte dans votre photothèque.")
+                        .font(.subheadline).foregroundStyle(C.muted)
 
-                SoftPanel(padding: 22) {
-                    VStack(spacing: 8) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 8).fill(C.accentLight.opacity(0.55))
-                                .frame(width: 52, height: 60).rotationEffect(.degrees(-14))
-                            RoundedRectangle(cornerRadius: 8).fill(C.accent.opacity(0.8))
-                                .frame(width: 52, height: 60).rotationEffect(.degrees(10))
-                            Image(systemName: "photo.on.rectangle.angled")
-                                .font(.system(size: 33, weight: .ultraLight))
-                                .foregroundStyle(.white)
-                        }
-                        .frame(height: 88)
-                        Text(store.hasAccess ? "\(store.photos.count)" : "—")
-                            .font(.system(size: 48, weight: .bold, design: .rounded))
-                            .contentTransition(.numericText())
-                        Text("captures d’écran")
-                            .font(.system(size: 18, weight: .medium))
-                        Rectangle().fill(C.secondarySurface).frame(height: 1).padding(.vertical, 12)
-                        HStack(spacing: 14) {
-                            Image(systemName: "externaldrive").font(.system(size: 28)).foregroundStyle(C.accent)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(store.hasAccess ? formattedFileSize(store.totalEstimate) : "—")
-                                    .font(.system(size: 22, weight: .bold))
-                                Text("Taille estimée de vos captures")
-                                    .font(.system(size: 12)).foregroundStyle(C.muted)
-                            }
-                            Spacer()
-                        }
+                    ForEach(MediaCategory.allCases) { category in
+                        categoryButton(category)
                     }
-                    .frame(maxWidth: .infinity)
+                    if store.accessStatus == .limited {
+                        Text("Accès limité : seules les photos et vidéos autorisées dans iOS sont prises en compte.")
+                            .font(.footnote).foregroundStyle(C.muted)
+                    }
+                    LocalPrivacyNote().padding(.vertical, 8)
                 }
-                if store.accessStatus == .limited {
-                    Text("Accès limité : seules les photos choisies sont visibles.")
-                        .font(.system(size: 12)).foregroundStyle(C.delete)
-                        .padding(.top, 16)
-                }
-                if store.hasAccess && store.photos.isEmpty {
-                    Text("Aucune capture d’écran accessible pour le moment.")
-                        .font(.system(size: 13)).foregroundStyle(C.muted)
-                        .padding(.top, 16)
-                }
-                LocalPrivacyNote().padding(.vertical, 22)
+                .padding(.horizontal, 22)
+                .padding(.top, 20)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 24)
-            }
-            PrimaryButton(title: "Commencer le tri", symbol: "arrow.right", action: store.begin)
-                .padding(.horizontal, 24)
-                .padding(.vertical, 14)
+            .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    private func categoryButton(_ category: MediaCategory) -> some View {
+        let count = store.counts[category]
+        let waiting = store.pendingCategory == category
+        return Button {
+            store.begin(category, animated: !reduceMotion)
+        } label: {
+            HStack(spacing: 13) {
+                RoundSymbol(symbol: category.symbol, foreground: category.tint,
+                            background: category.tint.opacity(0.13), size: 48)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(category.title).font(.headline).foregroundStyle(C.ink)
+                    Text(category.subtitle).font(.caption).foregroundStyle(C.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 3)
+                if waiting {
+                    ProgressView().tint(category.tint)
+                        .accessibilityLabel("Analyse sur l’iPhone en cours")
+                } else {
+                    if let count {
+                        Text(count, format: .number).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(category.tint)
+                            .padding(.horizontal, 9).padding(.vertical, 5)
+                            .background(category.tint.opacity(0.10), in: Capsule())
+                            .contentTransition(reduceMotion ? .identity : .numericText())
+                            .accessibilityLabel("\(count) à revoir")
+                    } else if store.hasAccess {
+                        ProgressView().controlSize(.small).tint(category.tint)
+                            .accessibilityLabel("Comptage en cours")
+                    }
+                    Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(category.tint)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(15)
+            .frame(maxWidth: .infinity, minHeight: 89)
+            .background {
+                CategorySurface(category: category, motion: motion)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("home.category.\(category.rawValue)")
     }
 }
 
 struct PermissionScreen: View {
     @EnvironmentObject private var store: CleanupStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
+
     var body: some View {
         ScreenFrame {
-            Spacer(minLength: 40)
-            ZStack {
-                RoundedRectangle(cornerRadius: 28)
-                    .fill(C.surface.opacity(0.80)).frame(width: 105, height: 105)
-                    .shadow(color: C.accent.opacity(0.17), radius: 25, y: 9)
-                Image(systemName: "photo.on.rectangle.angled")
-                    .font(.system(size: 63, weight: .ultraLight))
-                    .foregroundStyle(LinearGradient(colors: [C.delete, C.accent, .cyan], startPoint: .topLeading, endPoint: .bottomTrailing))
-            }
-            .padding(.bottom, 24)
-            Text("Accès à vos photos").font(.system(size: 25, weight: .bold))
-            Text("Pour retrouver vos captures d’écran, CleanUp a besoin d’un accès à votre photothèque.")
-                .font(.system(size: 15)).foregroundStyle(C.muted)
-                .multilineTextAlignment(.center).padding(.top, 10)
-                .padding(.horizontal, 25)
-            SoftPanel(padding: 20) {
+            ScrollView {
                 VStack(spacing: 20) {
-                    permissionRow("photo.on.rectangle.angled", "Analyser vos captures")
-                    permissionRow("trash", "Vous aider à les trier")
-                    permissionRow("lock.shield", "Tout reste privé sur votre iPhone")
+                    RoundSymbol(symbol: "photo.on.rectangle.angled", foreground: C.accent,
+                                background: C.accentLight.opacity(0.32), size: 103)
+                        .accessibilityHidden(true)
+                    Text("Accès à vos photos").font(.largeTitle.bold()).multilineTextAlignment(.center)
+                    Text("CleanUp a besoin de votre permission pour retrouver les photos et vidéos que vous voulez trier.")
+                        .font(.body).foregroundStyle(C.muted).multilineTextAlignment(.center)
+                    SoftPanel(padding: 20) {
+                        VStack(spacing: 20) {
+                            LabelValueRow(icon: "photo.on.rectangle", title: "Captures, photos et vidéos", value: "")
+                            LabelValueRow(icon: "hand.raised", title: "Rien n’est supprimé sans vous", value: "")
+                            LabelValueRow(icon: "lock.shield", title: "Analyse sur votre iPhone", value: "")
+                        }
+                    }
                 }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 30)
             }
-            .padding(.top, 28)
-            Spacer(minLength: 34)
-            PrimaryButton(title: "Autoriser l’accès", action: store.requestAccess)
-            Button("Plus tard") { store.page = .home }
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(C.accent)
-                .frame(height: 46)
-                .padding(.top, 6)
-        }
-        .padding(.horizontal, 24)
-    }
-    private func permissionRow(_ symbol: String, _ text: String) -> some View {
-        HStack(spacing: 13) {
-            Image(systemName: symbol).foregroundStyle(C.accent).frame(width: 24)
-            Text(text).font(.system(size: 13))
-            Spacer()
-            Image(systemName: "checkmark").foregroundStyle(C.green).fontWeight(.bold)
+            .scrollBounceBehavior(.basedOnSize)
+            VStack(spacing: 9) {
+                if store.accessStatus == .denied || store.accessStatus == .restricted {
+                    PrimaryButton(title: "Ouvrir Réglages") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                } else {
+                    PrimaryButton(title: "Autoriser l’accès") { store.requestAccess(animated: !reduceMotion) }
+                }
+                Button("Plus tard") { store.finish() }
+                    .font(.subheadline.weight(.medium)).frame(minHeight: 44).foregroundStyle(C.accent)
+            }
+            .padding(.horizontal, 24).padding(.bottom, 10)
         }
     }
 }
 
-struct AnalysisScreen: View {
+struct EmptyCategoryScreen: View {
     @EnvironmentObject private var store: CleanupStore
+
     var body: some View {
         ScreenFrame {
-            Spacer(minLength: 30)
-            ZStack {
-                Circle().stroke(C.accentLight.opacity(0.38), lineWidth: 13)
-                Circle().trim(from: 0, to: store.progress)
-                    .stroke(AngularGradient(colors: [C.accentLight, C.accent], center: .center),
-                            style: StrokeStyle(lineWidth: 13, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(.easeOut(duration: 0.15), value: store.progress)
-                Text("\(Int(store.progress * 100)) %")
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
-                    .monospacedDigit()
+            HeaderBar(title: store.category.title, back: { store.finish() })
+            Spacer(minLength: 16)
+            RoundSymbol(symbol: store.category.symbol, foreground: store.category.tint,
+                        background: store.category.tint.opacity(0.15), size: 90)
+            Text("Rien à trier ici").font(.system(.largeTitle, design: .rounded).bold()).padding(.top, 23)
+            Text(store.category.detail).font(.body).foregroundStyle(C.muted)
+                .multilineTextAlignment(.center).padding(16)
+            if store.accessStatus == .limited {
+                Text("Votre accès à la photothèque est limité.")
+                    .font(.caption).foregroundStyle(C.muted)
             }
-            .frame(width: 160, height: 160)
-            Text("Analyse en cours...").font(.system(size: 25, weight: .bold))
-                .padding(.top, 34)
-            Text("Nous recherchons toutes vos captures d’écran.")
-                .font(.system(size: 14)).foregroundStyle(C.muted)
-                .multilineTextAlignment(.center).padding(.top, 10)
-            SoftPanel {
-                VStack(spacing: 18) {
-                    LabelValueRow(icon: "square.stack.3d.up", title: "Captures détectées", value: "\(store.photos.count)")
-                    LabelValueRow(icon: "doc.zipper", title: "Taille estimée", value: formattedFileSize(store.totalEstimate))
-                }
-            }.padding(.top, 30)
-            HStack(spacing: 12) {
-                ProgressView().tint(C.accent)
-                Text("Préparation du tri...").font(.system(size: 13)).foregroundStyle(C.accent)
-            }
-            .frame(maxWidth: .infinity).frame(height: 58)
-            .background(C.accent.opacity(0.05), in: RoundedRectangle(cornerRadius: 20))
-            .padding(.top, 18)
-            Spacer(minLength: 60)
-        }.padding(.horizontal, 24)
+            Spacer(minLength: 16)
+            PrimaryButton(title: "Retour à l’accueil") { store.finish() }
+                .padding(.bottom, 16)
+        }
+        .padding(.horizontal, 24)
     }
 }

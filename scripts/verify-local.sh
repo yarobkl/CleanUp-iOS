@@ -6,11 +6,11 @@ swiftc -frontend -parse CleanUp/App/*.swift CleanUp/Core/*.swift CleanUp/DesignS
 echo 'Compiling and executing pure Swift selection engine smoke tests...'
 temp_dir="$(mktemp -d)"
 trap 'rm -rf "$temp_dir"' EXIT
-swiftc CleanUp/Core/SelectionEngine.swift CleanUpTests/SelectionSmoke.swift -o "$temp_dir/SelectionSmoke"
+swiftc CleanUp/Core/SelectionEngine.swift CleanUp/Core/MediaRules.swift CleanUpTests/SelectionSmoke.swift -o "$temp_dir/SelectionSmoke"
 "$temp_dir/SelectionSmoke"
 if command -v plutil >/dev/null; then
     echo 'Checking Xcode project file syntax...'
-    plutil -lint CleanUp.xcodeproj/project.pbxproj
+    plutil -lint -- CleanUp.xcodeproj/project.pbxproj
 fi
 python3 - <<'PY'
 import plistlib

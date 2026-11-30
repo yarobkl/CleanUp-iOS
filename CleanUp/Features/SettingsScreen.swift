@@ -130,7 +130,7 @@ struct SettingsScreen: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("Votre confidentialité")
                 .font(.system(size: 22, weight: .bold))
-            Text("CleanUp trie les captures visibles dans votre photothèque sans compte, sans publicité et sans envoyer vos photos ni le texte reconnu à un serveur. Si une photo est stockée sur iCloud, Apple Photos peut la télécharger pour l’afficher.")
+            Text("CleanUp traite sur votre iPhone les captures, photos et vidéos auxquelles vous lui donnez accès. Rien n’est envoyé à un serveur. Les originaux uniquement sur iCloud ne sont pas téléchargés.")
                 .font(.system(size: 14))
             Button {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -154,7 +154,7 @@ struct SettingsScreen: View {
             Text("Version 1.0.0 — SwiftUI natif")
                 .font(.system(size: 14))
                 .foregroundStyle(C.muted)
-            Text("Faites de la place, simplement. Triez vos captures d’écran, gardez celles que vous aimez et confirmez les suppressions dans Photos.")
+            Text("Faites de la place, simplement. Triez vos captures d’écran, comparez les photos similaires et examinez les vidéos volumineuses. Toute suppression est confirmée dans Photos.")
                 .font(.system(size: 14))
             Spacer()
         }

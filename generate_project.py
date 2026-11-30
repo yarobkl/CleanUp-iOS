@@ -76,7 +76,7 @@ app_settings='''ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
         DEVELOPMENT_TEAM = UK4UQCQ57G;
         GENERATE_INFOPLIST_FILE = YES;
         INFOPLIST_KEY_CFBundleDisplayName = CleanUp;
-        INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CleanUp a besoin d’accéder à vos captures d’écran pour vous permettre de les trier et de supprimer celles que vous choisissez.";
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CleanUp a besoin de votre accord pour trier les captures, les photos et les vidéos et supprimer uniquement les éléments que vous confirmez.";
         IPHONEOS_DEPLOYMENT_TARGET = 17.0;
         MARKETING_VERSION = 1.0.0;
         CURRENT_PROJECT_VERSION = 1;

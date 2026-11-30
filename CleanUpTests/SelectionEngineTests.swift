@@ -52,6 +52,29 @@ final class SelectionEngineTests: XCTestCase {
         XCTAssertTrue(CaptureProtection.ordinary.canQueueDeletion())
     }
 
+    func testLocalVideoThresholdDoesNotRoundUp() {
+        XCTAssertFalse(MediaRules.isLargeVideo(byteCount: 99_999_999))
+        XCTAssertTrue(MediaRules.isLargeVideo(byteCount: 100_000_000))
+        XCTAssertFalse(MediaRules.isLargeVideo(byteCount: -1))
+    }
+
+    func testSimilarImagesMustBeVisuallyCloseWithMatchingAspectAndTimestamp() {
+        let fixture: [UInt8] = (0..<216).map { (index: Int) -> UInt8 in
+            let sample = index * 13 + index / 6
+            return UInt8(truncatingIfNeeded: sample)
+        }
+        guard let a = MediaRules.Fingerprint(fixture),
+              let b = MediaRules.Fingerprint(fixture.map { UInt8(clamping: Int($0) + 2) }),
+              let different = MediaRules.Fingerprint(fixture.map { 255 - $0 }) else {
+            return XCTFail("Les empreintes des données synthétiques doivent être lisibles.")
+        }
+        XCTAssertTrue(a.closelyMatches(b, secondsApart: 13, dimensionsRatio: 1.01))
+        XCTAssertFalse(a.closelyMatches(different, secondsApart: 2, dimensionsRatio: 1))
+        XCTAssertFalse(a.closelyMatches(a, secondsApart: 21, dimensionsRatio: 1))
+        XCTAssertFalse(a.closelyMatches(a, secondsApart: 1, dimensionsRatio: 1.4))
+        XCTAssertNil(MediaRules.Fingerprint([UInt8](repeating: 128, count: 216)))
+    }
+
     func testNoPhotosIsComplete() {
         let model = SelectionEngine(ids: [])
         XCTAssertTrue(model.isComplete)

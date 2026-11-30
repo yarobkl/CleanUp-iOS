@@ -27,10 +27,15 @@ final class CleanUpUITests: XCTestCase {
         let close = app.buttons["settings.close"]
         XCTAssertTrue(close.isHittable)
         close.tap()
-        XCTAssertTrue(app.buttons["cta_Commencer le tri"].waitForExistence(timeout: 5))
-        app.buttons["cta_Commencer le tri"].tap()
-        XCTAssertTrue(app.staticTexts["Accès à vos photos"].waitForExistence(timeout: 5))
-        keepScreenshot(named: "02-autorisation", app: app)
+        for id in ["screenshots", "similar", "largeVideos"] {
+            let category = app.buttons["home.category.\(id)"]
+            XCTAssertTrue(category.waitForExistence(timeout: 5))
+            XCTAssertTrue(category.isHittable, "La catégorie \(id) est visible et accessible.")
+            category.tap()
+            XCTAssertTrue(app.staticTexts["Accès à vos photos"].waitForExistence(timeout: 5))
+            if id == "largeVideos" { keepScreenshot(named: "02-autorisation", app: app) }
+            app.buttons["Plus tard"].tap()
+        }
     }
 
     private func keepScreenshot(named title: String, app: XCUIApplication) {
