@@ -2,7 +2,9 @@
 { archiveVersion = 1; classes = { }; objectVersion = 56; objects = {
 		66C86F806889FBD648E3FE02 /* 66C86F806889FBD648E3FE02 */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CleanUp/App/CleanUpApp.swift"; sourceTree = "<group>"; };
 		486E090D470A92C7415DB6C4 /* 486E090D470A92C7415DB6C4 */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CleanUp/Core/CleanupStore.swift"; sourceTree = "<group>"; };
+		AB7D7B63BC37259030CA277F /* AB7D7B63BC37259030CA277F */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CleanUp/Core/MediaRules.swift"; sourceTree = "<group>"; };
 		EB3E5115CB5E0AB73FA3F152 /* EB3E5115CB5E0AB73FA3F152 */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CleanUp/Core/PhotoLibraryService.swift"; sourceTree = "<group>"; };
+		F26F7AAC664849ED9A5B1F43 /* F26F7AAC664849ED9A5B1F43 */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CleanUp/Core/ScreenshotProtection.swift"; sourceTree = "<group>"; };
 		F87AC2B4AF133541DDFCECD0 /* F87AC2B4AF133541DDFCECD0 */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CleanUp/Core/SelectionEngine.swift"; sourceTree = "<group>"; };
 		51BEE9C80F0656A6D9BA7CFC /* 51BEE9C80F0656A6D9BA7CFC */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CleanUp/DesignSystem/CleanupDesign.swift"; sourceTree = "<group>"; };
 		F9C6FD990C7EC54DEA3E3A0E /* F9C6FD990C7EC54DEA3E3A0E */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CleanUp/Features/ResultsScreens.swift"; sourceTree = "<group>"; };
@@ -18,7 +20,9 @@
 		970FD8623E5CD7BF0A625D16 /* 970FD8623E5CD7BF0A625D16 */ = { isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CleanUpUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		59F97E5FAE775DB2DAC5E7DF /* 59F97E5FAE775DB2DAC5E7DF */ = { isa = PBXBuildFile; fileRef = 66C86F806889FBD648E3FE02; };
 		C97D0C4FE52CDBCAA6276D97 /* C97D0C4FE52CDBCAA6276D97 */ = { isa = PBXBuildFile; fileRef = 486E090D470A92C7415DB6C4; };
+		1597E52F7FE0EA6B47C6805B /* 1597E52F7FE0EA6B47C6805B */ = { isa = PBXBuildFile; fileRef = AB7D7B63BC37259030CA277F; };
 		CF92771FC8B247D9C5F3D2AD /* CF92771FC8B247D9C5F3D2AD */ = { isa = PBXBuildFile; fileRef = EB3E5115CB5E0AB73FA3F152; };
+		FFF6428CED2FA57D7D35DA5E /* FFF6428CED2FA57D7D35DA5E */ = { isa = PBXBuildFile; fileRef = F26F7AAC664849ED9A5B1F43; };
 		8E00A92EF5C16F6198DC4B08 /* 8E00A92EF5C16F6198DC4B08 */ = { isa = PBXBuildFile; fileRef = F87AC2B4AF133541DDFCECD0; };
 		6B4449767EB01EE8FEFFFBD8 /* 6B4449767EB01EE8FEFFFBD8 */ = { isa = PBXBuildFile; fileRef = 51BEE9C80F0656A6D9BA7CFC; };
 		7EBAE1BED5A020A240834762 /* 7EBAE1BED5A020A240834762 */ = { isa = PBXBuildFile; fileRef = F9C6FD990C7EC54DEA3E3A0E; };
@@ -30,11 +34,11 @@
 		5DF697D2C06C22E50C8AF397 /* 5DF697D2C06C22E50C8AF397 */ = { isa = PBXBuildFile; fileRef = DA061C2E5D51C6EE783BF3A4; };
 		76183D8C62634441D6B23C18 /* 76183D8C62634441D6B23C18 */ = { isa = PBXBuildFile; fileRef = 0CB8A96985A85490C26844D2; };
 		6CFC827E67DCAE34C72B9CED /* 6CFC827E67DCAE34C72B9CED */ = { isa = PBXGroup; children = ( 1DF401F405384E02A0BF02D3, 12E9DF2F0820E9F612A165AB, 04189D70B20B681B48FFDF18, 021F2B7F3E0C61452C987484 ); sourceTree = "<group>"; };
-		1DF401F405384E02A0BF02D3 /* 1DF401F405384E02A0BF02D3 */ = { isa = PBXGroup; name = CleanUp; children = (66C86F806889FBD648E3FE02, 486E090D470A92C7415DB6C4, EB3E5115CB5E0AB73FA3F152, F87AC2B4AF133541DDFCECD0, 51BEE9C80F0656A6D9BA7CFC, F9C6FD990C7EC54DEA3E3A0E, A930D64BC286317185DE38F0, AFE69F964625503E62DD9C76, 1F2B5974A025B75025DC6B30, DA061C2E5D51C6EE783BF3A4, 0CB8A96985A85490C26844D2); sourceTree = "<group>"; };
+		1DF401F405384E02A0BF02D3 /* 1DF401F405384E02A0BF02D3 */ = { isa = PBXGroup; name = CleanUp; children = (66C86F806889FBD648E3FE02, 486E090D470A92C7415DB6C4, AB7D7B63BC37259030CA277F, EB3E5115CB5E0AB73FA3F152, F26F7AAC664849ED9A5B1F43, F87AC2B4AF133541DDFCECD0, 51BEE9C80F0656A6D9BA7CFC, F9C6FD990C7EC54DEA3E3A0E, A930D64BC286317185DE38F0, AFE69F964625503E62DD9C76, 1F2B5974A025B75025DC6B30, DA061C2E5D51C6EE783BF3A4, 0CB8A96985A85490C26844D2); sourceTree = "<group>"; };
 		12E9DF2F0820E9F612A165AB /* 12E9DF2F0820E9F612A165AB */ = { isa = PBXGroup; name = CleanUpTests; children = (2871BC35023F970AAF51F08B); sourceTree = "<group>"; };
 		04189D70B20B681B48FFDF18 /* 04189D70B20B681B48FFDF18 */ = { isa = PBXGroup; name = CleanUpUITests; children = (7DDB18767CE6B843C6216F62); sourceTree = "<group>"; };
 		021F2B7F3E0C61452C987484 /* 021F2B7F3E0C61452C987484 */ = { isa = PBXGroup; name = Products; children = (5718BA8B2965F0F686C8E55B, 87D1F151250A9FF7B6372D46, 970FD8623E5CD7BF0A625D16); sourceTree = "<group>"; };
-		DE54E274973760DB10C0103F /* DE54E274973760DB10C0103F */ = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (59F97E5FAE775DB2DAC5E7DF, C97D0C4FE52CDBCAA6276D97, CF92771FC8B247D9C5F3D2AD, 8E00A92EF5C16F6198DC4B08, 6B4449767EB01EE8FEFFFBD8, 7EBAE1BED5A020A240834762, 2941060366ECC6645FA8F7A5, 886E2E52D5CB9C33C70AF0A0, F3A7936EEA904430DA4A804D); runOnlyForDeploymentPostprocessing = 0; };
+		DE54E274973760DB10C0103F /* DE54E274973760DB10C0103F */ = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (59F97E5FAE775DB2DAC5E7DF, C97D0C4FE52CDBCAA6276D97, 1597E52F7FE0EA6B47C6805B, CF92771FC8B247D9C5F3D2AD, FFF6428CED2FA57D7D35DA5E, 8E00A92EF5C16F6198DC4B08, 6B4449767EB01EE8FEFFFBD8, 7EBAE1BED5A020A240834762, 2941060366ECC6645FA8F7A5, 886E2E52D5CB9C33C70AF0A0, F3A7936EEA904430DA4A804D); runOnlyForDeploymentPostprocessing = 0; };
 		339DB736C59701D886182828 /* 339DB736C59701D886182828 */ = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (2222AFC0D0F9305D4B337B6C); runOnlyForDeploymentPostprocessing = 0; };
 		19692CF716F28E0A57C60D08 /* 19692CF716F28E0A57C60D08 */ = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (8DEA5E635E0E0574CD0858B2); runOnlyForDeploymentPostprocessing = 0; };
 		3073F9BACE8365BB56700AF3 /* 3073F9BACE8365BB56700AF3 */ = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (5DF697D2C06C22E50C8AF397, 76183D8C62634441D6B23C18); runOnlyForDeploymentPostprocessing = 0; };
@@ -45,9 +49,10 @@
 		A9FED82E9D73FE0CE2B755EF /* A9FED82E9D73FE0CE2B755EF */ = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		318684212CF2ED6FB8DB3208 /* 318684212CF2ED6FB8DB3208 */ = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
         CODE_SIGN_STYLE = Automatic;
+        DEVELOPMENT_TEAM = UK4UQCQ57G;
         GENERATE_INFOPLIST_FILE = YES;
         INFOPLIST_KEY_CFBundleDisplayName = CleanUp;
-        INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CleanUp a besoin d’accéder à vos captures d’écran pour vous permettre de les trier et de supprimer celles que vous choisissez.";
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CleanUp a besoin de votre accord pour trier les captures, les photos et les vidéos et supprimer uniquement les éléments que vous confirmez.";
         IPHONEOS_DEPLOYMENT_TARGET = 17.0;
         MARKETING_VERSION = 1.0.0;
         CURRENT_PROJECT_VERSION = 1;
@@ -56,14 +61,16 @@
         SWIFT_VERSION = 5.0;
         TARGETED_DEVICE_FAMILY = 1;
         SUPPORTS_MACCATALYST = NO;
+        INFOPLIST_KEY_UILaunchScreen_Generation = YES;
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; 
         DEBUG_INFORMATION_FORMAT = dwarf;
         ENABLE_TESTABILITY = YES; }; name = Debug; };
 		36AEB76C3A1BA51BCFE622BD /* 36AEB76C3A1BA51BCFE622BD */ = { isa = XCBuildConfiguration; buildSettings = { ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
         CODE_SIGN_STYLE = Automatic;
+        DEVELOPMENT_TEAM = UK4UQCQ57G;
         GENERATE_INFOPLIST_FILE = YES;
         INFOPLIST_KEY_CFBundleDisplayName = CleanUp;
-        INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CleanUp a besoin d’accéder à vos captures d’écran pour vous permettre de les trier et de supprimer celles que vous choisissez.";
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CleanUp a besoin de votre accord pour trier les captures, les photos et les vidéos et supprimer uniquement les éléments que vous confirmez.";
         IPHONEOS_DEPLOYMENT_TARGET = 17.0;
         MARKETING_VERSION = 1.0.0;
         CURRENT_PROJECT_VERSION = 1;
@@ -72,6 +79,7 @@
         SWIFT_VERSION = 5.0;
         TARGETED_DEVICE_FAMILY = 1;
         SUPPORTS_MACCATALYST = NO;
+        INFOPLIST_KEY_UILaunchScreen_Generation = YES;
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES; 
         SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
 		D4BA8D936F9922A4712718DE /* D4BA8D936F9922A4712718DE */ = { isa = XCConfigurationList; buildConfigurations = (318684212CF2ED6FB8DB3208, 36AEB76C3A1BA51BCFE622BD); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };

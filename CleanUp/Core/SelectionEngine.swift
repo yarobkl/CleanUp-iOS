@@ -50,3 +50,27 @@ func formattedFileSize(_ bytes: Int64) -> String {
     formatter.isAdaptive = true
     return formatter.string(fromByteCount: max(0, bytes))
 }
+
+enum CaptureProtection: Equatable {
+    case pending, protected, ordinary, review
+
+    func canQueueDeletion(manuallyReviewed: Bool = false) -> Bool {
+        self == .ordinary || (self == .review && manuallyReviewed)
+    }
+
+    static func hasDocumentClue(in text: String) -> Bool {
+        let folded = text.folding(options: [.diacriticInsensitive, .caseInsensitive],
+                                  locale: Locale(identifier: "fr_FR"))
+        let tokens = folded.components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }.joined(separator: " ")
+        let phrases = [
+            "facture", "invoice", "recu", "receipt", "ticket", "justificatif",
+            "bulletin de paie", "bulletin de salaire", "fiche de paie", "payslip", "pay stub",
+            "preuve de paiement", "boarding pass", "carte embarquement", "carte d embarquement",
+            "attestation", "ordonnance", "avis d imposition", "identite", "passeport",
+            "billet", "preuve d achat", "confirmation de paiement", "solde a payer", "iban"
+        ]
+        let padded = " " + tokens + " "
+        return phrases.contains { padded.contains(" " + $0 + " ") }
+    }
+}

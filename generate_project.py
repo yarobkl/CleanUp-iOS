@@ -73,9 +73,10 @@ add('empty_frameworks_tests','isa = PBXFrameworksBuildPhase; buildActionMask = 2
 
 app_settings='''ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
         CODE_SIGN_STYLE = Automatic;
+        DEVELOPMENT_TEAM = UK4UQCQ57G;
         GENERATE_INFOPLIST_FILE = YES;
         INFOPLIST_KEY_CFBundleDisplayName = CleanUp;
-        INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CleanUp a besoin d’accéder à vos captures d’écran pour vous permettre de les trier et de supprimer celles que vous choisissez.";
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "CleanUp a besoin de votre accord pour trier les captures, les photos et les vidéos et supprimer uniquement les éléments que vous confirmez.";
         IPHONEOS_DEPLOYMENT_TARGET = 17.0;
         MARKETING_VERSION = 1.0.0;
         CURRENT_PROJECT_VERSION = 1;
@@ -84,6 +85,7 @@ app_settings='''ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
         SWIFT_VERSION = 5.0;
         TARGETED_DEVICE_FAMILY = 1;
         SUPPORTS_MACCATALYST = NO;
+        INFOPLIST_KEY_UILaunchScreen_Generation = YES;
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;'''
 test_settings='''CODE_SIGN_STYLE = Automatic;
         GENERATE_INFOPLIST_FILE = YES;

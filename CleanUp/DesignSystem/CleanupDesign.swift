@@ -88,7 +88,7 @@ struct ScreenFrame<Content: View>: View {
             C.background.ignoresSafeArea()
             VStack(spacing: 0) { content() }
                 .frame(maxWidth: 480)
-                .frame(maxWidth: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
 }
@@ -113,7 +113,7 @@ struct HeaderBar: View {
                 Button(action: trailing) {
                     Image(systemName: trailingSymbol).font(.system(size: 18))
                         .frame(width: 44, height: 44)
-                }
+                }.accessibilityLabel(trailingSymbol == "gearshape" ? "Réglages" : "Options")
             } else { Color.clear.frame(width: 44, height: 44) }
         }
         .foregroundStyle(C.ink)
@@ -140,11 +140,45 @@ struct LocalPrivacyNote: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "lock.shield").font(.system(size: 19, weight: .medium))
             VStack(alignment: .leading, spacing: 3) {
-                Text("Vos captures restent privées.").font(.system(size: 12, weight: .semibold))
+                Text("Votre photothèque reste privée.").font(.system(size: 12, weight: .semibold))
                 Text("Le tri s’effectue uniquement sur votre iPhone.")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
         }
+    }
+}
+
+extension MediaCategory {
+    var tint: Color {
+        switch self {
+        case .screenshots: C.accent
+        case .similar: Color(red: 0.49, green: 0.34, blue: 0.73)
+        case .largeVideos: Color(red: 0.34, green: 0.39, blue: 0.68)
+        }
+    }
+}
+
+struct CategorySurface: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let category: MediaCategory
+    let motion: Namespace.ID
+
+    var body: some View {
+        if reduceMotion {
+            surface
+        } else {
+            surface.matchedGeometryEffect(id: category, in: motion)
+        }
+    }
+
+    private var surface: some View {
+        RoundedRectangle(cornerRadius: 24)
+            .fill(C.surface)
+            .overlay {
+                RoundedRectangle(cornerRadius: 24)
+                    .strokeBorder(category.tint.opacity(0.14), lineWidth: 1)
+            }
+            .shadow(color: category.tint.opacity(0.09), radius: 11, x: 0, y: 5)
     }
 }
