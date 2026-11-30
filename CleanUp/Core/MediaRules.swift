@@ -49,8 +49,14 @@ enum MediaRules {
 
         init?(_ color: [UInt8]) {
             guard color.count == 9 * 8 * 3 else { return nil }
-            let brightness = stride(from: 0, to: color.count, by: 3).map {
-                (Int(color[$0]) * 3 + Int(color[$0 + 1]) * 6 + Int(color[$0 + 2])) / 10
+            var brightness = [Int]()
+            brightness.reserveCapacity(color.count / 3)
+            for offset in stride(from: 0, to: color.count, by: 3) {
+                let red: Int = Int(color[offset]) * 3
+                let green: Int = Int(color[offset + 1]) * 6
+                let blue: Int = Int(color[offset + 2])
+                let weighted: Int = red + green + blue
+                brightness.append(weighted / 10)
             }
             guard (brightness.max() ?? 0) - (brightness.min() ?? 0) > 24 else { return nil }
             var hash: UInt64 = 0
