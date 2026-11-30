@@ -70,7 +70,7 @@ struct ScreenshotProtection {
 
     #if canImport(FoundationModels)
     @available(iOS 26.0, *)
-    @Generable private enum ModelDecision {
+    @Generable enum ModelDecision {
         case likelyDocument
         case clearlyNotDocument
         case uncertain
