@@ -163,7 +163,14 @@ struct PhotoLibraryService {
                                               CGBitmapInfo.byteOrder32Big.rawValue) else { return nil }
             context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 9, height: 8))
             let channels = raw.bindMemory(to: UInt8.self)
-            let colors: [UInt8] = (0..<72).flatMap { [channels[$0 * 4], channels[$0 * 4 + 1], channels[$0 * 4 + 2]] }
+            var colors = [UInt8]()
+            colors.reserveCapacity(72 * 3)
+            for pixel in 0..<72 {
+                let offset: Int = pixel * 4
+                colors.append(channels[offset])
+                colors.append(channels[offset + 1])
+                colors.append(channels[offset + 2])
+            }
             return MediaRules.Fingerprint(colors)
         }
     }
